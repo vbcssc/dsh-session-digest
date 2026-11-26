@@ -169,13 +169,19 @@ export const STYLE_TEXT = `
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  flex: 0 0 auto;
+  /* Shrinkable and wrappable: pinned at 0 0 auto, the token note ran past the
+     pane edge on a narrow Sidebar and the digits were clipped away. */
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
   margin-left: auto;
 }
 .dsh-sd-field-hint {
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
-  white-space: nowrap;
+  /* Break instead of overflowing: "≈ 12000 token" must not render as "≈ 1200". */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 /* The value must read as a field, not as a printed number: the shell's own
    inputs carry a visible stroke for exactly this reason. Layer 3 sits above this

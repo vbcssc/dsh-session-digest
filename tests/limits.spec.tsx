@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LimitsSection } from '../src/client/LimitsSection.tsx'
 import { LIMITS_STORAGE_KEY } from '../src/client/request.ts'
+import { STYLE_TEXT } from '../src/client/styles.ts'
 
 /** The section's copy, in the keys the component asks for. */
 const text = {
@@ -110,5 +111,28 @@ describe('the input ceiling in tokens', () => {
     const field = screen.getAllByRole('spinbutton')[0] as HTMLInputElement
     fireEvent.change(field, { target: { value: '' } })
     expect(screen.queryByText(/≈/)).toBeNull()
+  })
+})
+
+describe('the limits layout', () => {
+  /** The declaration block of one class in the injected sheet. */
+  const rule = (name: string): string => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`\\.${escaped}\\s*\\{([^}]*)\\}`).exec(STYLE_TEXT)?.[1] ?? ''
+  }
+
+  it('lets the token equivalent wrap instead of being clipped', () => {
+    // A narrow Sidebar used to clip the note: its text was wider than the box it
+    // sat in, so "≈ 12000 token" rendered as "≈ 1200". jsdom has no layout, so
+    // this pins the declarations that caused the clip rather than pixels.
+    expect(rule('dsh-sd-field-hint')).not.toContain('nowrap')
+    // A pinned value group cannot reflow, which is what pushed the note out.
+    expect(rule('dsh-sd-field-value')).not.toMatch(/flex:\s*0\s+0\s+auto/)
+  })
+
+  it('keeps every token amount inside the panel', () => {
+    // Whatever the copy grows to, the note has to break rather than run past the
+    // pane edge; overflow was what hid the digits.
+    expect(rule('dsh-sd-field-hint')).toMatch(/overflow-wrap|word-break/)
   })
 })
