@@ -26,6 +26,8 @@ export const css = {
   field: 'dsh-sd-field',
   fieldLabel: 'dsh-sd-field-label',
   fieldInput: 'dsh-sd-field-input',
+  fieldValue: 'dsh-sd-field-value',
+  fieldHint: 'dsh-sd-field-hint',
 } as const
 
 /** The stylesheet text; tokens only, no literal colors. */
@@ -49,7 +51,6 @@ export const STYLE_TEXT = `
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  flex: 0 0 auto;
 }
 .dsh-sd-page-icon {
   display: inline-flex;
@@ -120,15 +121,16 @@ export const STYLE_TEXT = `
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-bg-layer-1);
 }
 .dsh-sd-settings-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  min-height: 16px;
 }
 .dsh-sd-settings-title {
   margin: 0;
@@ -137,36 +139,65 @@ export const STYLE_TEXT = `
   font-weight: 600;
 }
 .dsh-sd-settings-saved {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-state-success-primary);
   font-size: 11px;
+  animation: dsh-sd-fade 200ms ease-out;
+}
+@keyframes dsh-sd-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsh-sd-settings-saved { animation: none; }
 }
 .dsh-sd-field {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  /* The label may wrap; the field must not shrink to nothing, which is what a
+     narrow Sidebar did to it while the label kept its width. */
+  flex-wrap: wrap;
 }
 .dsh-sd-field-label {
+  min-width: 0;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
 }
+.dsh-sd-field-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.dsh-sd-field-hint {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* The value must read as a field, not as a printed number: the shell's own
+   inputs carry a visible stroke for exactly this reason. Layer 3 sits above this
+   panel's layer 1 in both themes, so the box separates from its own surface. */
 .dsh-sd-field-input {
-  width: 96px;
-  height: 26px;
+  width: 104px;
+  height: 28px;
   padding: 0 8px;
-  border: 1px solid var(--dsw-alias-line-secondary);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-primary);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-3);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
+  transition: border-color 120ms ease-out;
 }
 .dsh-sd-field-input:hover {
-  border-color: var(--dsw-alias-line-tertiary);
+  border-color: var(--dsw-alias-label-tertiary);
 }
 .dsh-sd-field-input:focus {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-state-business-primary);
   outline: none;
 }
 `

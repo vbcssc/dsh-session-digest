@@ -133,6 +133,7 @@ export function SessionDigestPage({
           timeoutMs: t('settings.timeoutMs'),
           saved: t('settings.saved'),
           failed: t('panel.saveFailed'),
+          approxTokens: t('settings.approxTokens'),
         }}
         onChange={setLimits}
       />

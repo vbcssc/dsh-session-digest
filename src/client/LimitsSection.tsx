@@ -7,7 +7,7 @@
  * A field saves on blur or Enter and the values go with the next digest request,
  * so the section needs no route of its own and works on any Host.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { loadLimits, saveLimits } from './request.ts'
 import { LIMIT_FLOORS } from '../settings.ts'
@@ -20,6 +20,8 @@ export interface LimitsSectionText {
   readonly maxInputChars: string
   readonly maxOutputTokens: string
   readonly timeoutMs: string
+  /** Copy carrying a `{tokens}` placeholder, e.g. "≈ {tokens} tokens". */
+  readonly approxTokens: string
   /** Shown briefly after a field was saved. */
   readonly saved: string
   /** Shown when this browser refuses to keep the value. */
@@ -48,6 +50,9 @@ const FIELDS: readonly { key: keyof DigestLimits; floor: number }[] = [
 /** The section's editable strings. */
 type Draft = Record<keyof DigestLimits, string>
 
+/** How long the saved note stays before it clears itself. */
+const SAVED_NOTE_MS = 2_000
+
 /**
  * Render the limits section.
  * @param props.text - the section's copy.
@@ -57,16 +62,37 @@ type Draft = Record<keyof DigestLimits, string>
 export function LimitsSection({ text, onChange }: LimitsSectionProps): ReactNode {
   const [draft, setDraft] = useState<Draft>(() => asDraft(loadLimits()))
   const [status, setStatus] = useState<'idle' | 'saved' | 'failed'>('idle')
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // What is actually in force. Comparing against the draft instead would treat
+  // every keystroke as a change and then find nothing left to save on blur.
+  const inForce = useRef<DigestLimits>(loadLimits())
+
+  // The note is feedback for one edit, not a state of the section: it clears
+  // itself so a later glance cannot read it as "the last thing you did".
+  useEffect(() => () => { clearTimeout(noteTimer.current) }, [])
+
+  const announce = useCallback((next: 'saved' | 'failed') => {
+    clearTimeout(noteTimer.current)
+    setStatus(next)
+    noteTimer.current = setTimeout(() => setStatus('idle'), SAVED_NOTE_MS)
+  }, [])
 
   const commit = useCallback((key: keyof DigestLimits, raw: string) => {
     const floor = FIELDS.find(field => field.key === key)?.floor ?? 1
     const parsed = Number.parseInt(raw, 10)
     const value = Number.isFinite(parsed) ? Math.max(floor, parsed) : floor
-    const next = saveLimits(asLimits({ ...draft, [key]: String(value) }))
+    // Leaving a field without changing what is in force is not an edit —
+    // including the blur that a click on empty space produces.
+    if (value === inForce.current[key]) {
+      setDraft(asDraft(inForce.current))
+      return
+    }
+    const next = saveLimits({ ...inForce.current, [key]: value })
+    inForce.current = next
     setDraft(asDraft(next))
-    setStatus(canStore() ? 'saved' : 'failed')
+    announce(canStore() ? 'saved' : 'failed')
     onChange(next)
-  }, [draft, onChange])
+  }, [announce, onChange])
 
   const labels: Record<keyof DigestLimits, string> = {
     maxInputChars: text.maxInputChars,
@@ -84,22 +110,46 @@ export function LimitsSection({ text, onChange }: LimitsSectionProps): ReactNode
       {FIELDS.map(field => (
         <label key={field.key} className={css.field}>
           <span className={css.fieldLabel}>{labels[field.key]}</span>
-          <input
-            className={css.fieldInput}
-            type="number"
-            min={field.floor}
-            step={1}
-            value={draft[field.key]}
-            onChange={event => setDraft({ ...draft, [field.key]: event.target.value })}
-            onBlur={event => commit(field.key, event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') event.currentTarget.blur()
-            }}
-          />
+          <span className={css.fieldValue}>
+            <input
+              className={css.fieldInput}
+              type="number"
+              min={field.floor}
+              step={1}
+              value={draft[field.key]}
+              onChange={event => setDraft({ ...draft, [field.key]: event.target.value })}
+              onBlur={event => commit(field.key, event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur()
+              }}
+            />
+            {field.key === 'maxInputChars'
+              ? <span className={css.fieldHint}>{approxTokens(draft[field.key], text.approxTokens)}</span>
+              : null}
+          </span>
         </label>
       ))}
     </section>
   )
+}
+
+/** Characters per token in the harness's own density estimate. */
+const CHARS_PER_TOKEN = 4
+
+/**
+ * Price an input ceiling in tokens the way the harness prices context.
+ *
+ * The ceiling is counted in characters because that is what this plugin
+ * measures, but a reader compares it against a token budget, so the equivalent
+ * is shown beside it rather than left as an unconvertible number.
+ * @param raw - the field's current text.
+ * @param template - copy carrying the `{tokens}` placeholder.
+ * @returns the equivalent in tokens, or an empty string while the field is blank.
+ */
+function approxTokens(raw: string, template: string): string {
+  const chars = Number.parseInt(raw, 10)
+  if (!Number.isFinite(chars) || chars <= 0) return ''
+  return template.replace('{tokens}', String(Math.ceil(chars / CHARS_PER_TOKEN)))
 }
 
 /** Whether this page can keep the values between visits. */
@@ -117,14 +167,5 @@ function asDraft(limits: DigestLimits): Draft {
     maxInputChars: String(limits.maxInputChars),
     maxOutputTokens: String(limits.maxOutputTokens),
     timeoutMs: String(limits.timeoutMs),
-  }
-}
-
-/** Read the draft back as numbers. */
-function asLimits(draft: Draft): DigestLimits {
-  return {
-    maxInputChars: Number(draft.maxInputChars),
-    maxOutputTokens: Number(draft.maxOutputTokens),
-    timeoutMs: Number(draft.timeoutMs),
   }
 }
