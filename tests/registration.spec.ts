@@ -11,7 +11,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { apply } from '../src/client/index.ts'
-import { DIGEST_ID } from '../src/client/definition.tsx'
+import { DIGEST_GUIDE_ENTRY_ID, DIGEST_ID } from '../src/client/definition.tsx'
 import { zh } from '../src/client/locales.ts'
 
 /** One captured slot registration. */
@@ -82,12 +82,34 @@ function runApply() {
 }
 
 describe('client apply', () => {
-  it('registers the digest tab type and its page', () => {
+  it('registers the digest tab type, its page, and the More-tools row', () => {
     const { slots, types } = runApply()
     expect(types.map(type => type.kind)).toEqual(['session-digest'])
     expect(types[0]?.id).toBe(DIGEST_ID)
-    expect(slots.map(slot => slot.name)).toEqual(['sidebar.right.pane.tab'])
+    expect(slots.map(slot => slot.name)).toEqual([
+      'sidebar.right.pane.tab',
+      'sidebar.right.tab.guide.actions',
+    ])
     expect(slots[0]?.options['key']).toBe(DIGEST_ID)
+  })
+
+  it('opens the digest through the guide entry the More menu resolves', () => {
+    // The row cannot call `sidebarRight.openTab`: that throws without a mounted
+    // Session surface, and the guide page has none. It dispatches on the card id
+    // instead, which the guide resolves against its own list.
+    const { slots, types } = runApply()
+    expect(types[0]?.guide?.map(card => card.id)).toEqual(['digest'])
+    const row = slots.find(slot => slot.name === 'sidebar.right.tab.guide.actions')
+    const face = (row?.options['inject'] as () => { label: string })()
+    expect(face.label).toBe(zh['more.row'])
+  })
+
+  it('addresses a card the guide actually lists', () => {
+    // `${kind}:${card id}` has to match what the guide builds, or the row finds
+    // nothing to open and does nothing when clicked.
+    const { types } = runApply()
+    const card = types[0]?.guide?.[0]
+    expect(`${types[0]?.kind}:${card?.id}`).toBe(DIGEST_GUIDE_ENTRY_ID)
   })
 
   it('supplies inject as the business-face factory the renderer calls', () => {
@@ -125,6 +147,8 @@ describe('client apply', () => {
       effect: (factory: () => unknown) => { factory(); return () => {} },
     }
     apply(ctx as never)
-    expect(order).toEqual(['locale', 'type', 'page'])
+    // The page dispatches by tab type id, so its type has to exist first; the
+    // More-tools row comes last because it opens that type.
+    expect(order).toEqual(['locale', 'type', 'page', 'page'])
   })
 })

@@ -28,6 +28,9 @@ export const css = {
   fieldInput: 'dsh-sd-field-input',
   fieldValue: 'dsh-sd-field-value',
   fieldHint: 'dsh-sd-field-hint',
+  moreRow: 'dsh-sd-more-row',
+  moreGlyph: 'dsh-sd-more-glyph',
+  moreLabel: 'dsh-sd-more-label',
 } as const
 
 /** The stylesheet text; tokens only, no literal colors. */
@@ -205,6 +208,52 @@ export const STYLE_TEXT = `
 .dsh-sd-field-input:focus {
   border-color: var(--dsw-alias-state-business-primary);
   outline: none;
+}
+/* The More-tools row: sized and painted like the host menu's own items. */
+.dsh-sd-more-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.dsh-sd-more-row:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.dsh-sd-more-row[aria-disabled='true'] {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: default;
+}
+.dsh-sd-more-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: var(--dsw-alias-menu-icon);
+}
+.dsh-sd-more-glyph svg {
+  width: 14px;
+  height: 14px;
+}
+/* Fills the remaining width and truncates, matching the host's own item label. */
+.dsh-sd-more-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 `
 

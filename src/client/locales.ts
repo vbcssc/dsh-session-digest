@@ -21,8 +21,8 @@ export const NS = 'sessionDigest'
 /** Simplified Chinese dictionary and key-set source of truth. */
 export const zh = {
   'type.label': '会话摘要',
-  'guide.title': '会话摘要',
-  'guide.description': '在侧栏里生成这场对话的摘要，不打断对话。',
+  'more.row': '会话摘要',
+  'more.rowHint': '在侧栏里生成这场对话的摘要，不打断对话。',
   'page.title': '会话摘要',
   'panel.description': '只读这一场对话，生成过程不写入对话，也不影响下一轮请求。',
   'panel.idle': '点「开始」生成这场对话的摘要。',
@@ -53,8 +53,8 @@ export type SessionDigestKey = keyof typeof zh
 /** English dictionary, checked against the same key set. */
 export const en: Record<SessionDigestKey, string> = {
   'type.label': 'Session digest',
-  'guide.title': 'Session digest',
-  'guide.description': 'Summarize this conversation in the Sidebar without interrupting it.',
+  'more.row': 'Session digest',
+  'more.rowHint': 'Summarize this conversation in the Sidebar without interrupting it.',
   'page.title': 'Session digest',
   'panel.description': 'Reads this conversation only. Nothing is written to it and the next request is unaffected.',
   'panel.idle': 'Choose Start to summarize this conversation.',
