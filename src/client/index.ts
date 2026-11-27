@@ -12,7 +12,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
-import { DIGEST_ID, digestDefinition } from './definition.tsx'
+import { DIGEST_KIND, DIGEST_ID, digestDefinition } from './definition.tsx'
 import { DigestMoreRow } from './DigestMoreRow.tsx'
 import type { DigestMoreRowInjected } from './DigestMoreRow.tsx'
 import { en, NS, zh } from './locales.ts'
@@ -21,7 +21,7 @@ import type { SessionDigestInjected } from './SessionDigestPage.tsx'
 import { injectStyles } from './styles.ts'
 
 /** Services this plugin reads: the registries, the Sidebar navigation, and the dictionaries. */
-export const inject = ['slots', 'locale', 'sidebarRightTabs']
+export const inject = ['slots', 'locale', 'sidebarRightTabs', 'sidebarRight']
 
 /**
  * Client plugin body.
@@ -55,6 +55,7 @@ export function apply(ctx: ClientContext): void {
   const moreRow = (): DigestMoreRowInjected => ({
     label: t('more.row'),
     hint: t('more.rowHint'),
+    onSelect: () => { ctx.sidebarRight.openTab(DIGEST_KIND) },
   })
   ctx.effect(() => ctx.slots.inject('sidebar.right.tab.guide.actions', () => ctx.slots.register({
     name: 'sidebar.right.tab.guide.actions',

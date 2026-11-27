@@ -11,7 +11,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { apply } from '../src/client/index.ts'
-import { DIGEST_GUIDE_ENTRY_ID, DIGEST_ID } from '../src/client/definition.tsx'
+import { DIGEST_ID } from '../src/client/definition.tsx'
 import { zh } from '../src/client/locales.ts'
 
 /** One captured slot registration. */
@@ -50,8 +50,10 @@ function runApply() {
     },
   }
 
+  const opened: string[] = []
   const ctx = {
     locale,
+    sidebarRight: { openTab: (kind: string) => { opened.push(kind) } },
     sidebarRightTabs: {
       register: (definition: CapturedType) => {
         types.push(definition)
@@ -78,7 +80,7 @@ function runApply() {
   }
 
   apply(ctx as never)
-  return { slots, types, dictionaries }
+  return { slots, types, dictionaries, opened }
 }
 
 describe('client apply', () => {
@@ -93,23 +95,20 @@ describe('client apply', () => {
     expect(slots[0]?.options['key']).toBe(DIGEST_ID)
   })
 
-  it('opens the digest through the guide entry the More menu resolves', () => {
-    // The row cannot call `sidebarRight.openTab`: that throws without a mounted
-    // Session surface, and the guide page has none. It dispatches on the card id
-    // instead, which the guide resolves against its own list.
-    const { slots, types } = runApply()
-    expect(types[0]?.guide?.map(card => card.id)).toEqual(['digest'])
-    const row = slots.find(slot => slot.name === 'sidebar.right.tab.guide.actions')
-    const face = (row?.options['inject'] as () => { label: string })()
-    expect(face.label).toBe(zh['more.row'])
+  it('declares no guide card, so the More-tools row is the only entry', () => {
+    // A card would be a second door to the same page; the row opens the type
+    // directly, so nothing on the guide depends on the card existing.
+    const { types } = runApply()
+    expect(types[0]?.guide).toBeUndefined()
   })
 
-  it('addresses a card the guide actually lists', () => {
-    // `${kind}:${card id}` has to match what the guide builds, or the row finds
-    // nothing to open and does nothing when clicked.
-    const { types } = runApply()
-    const card = types[0]?.guide?.[0]
-    expect(`${types[0]?.kind}:${card?.id}`).toBe(DIGEST_GUIDE_ENTRY_ID)
+  it('opens the digest from the More-tools row', () => {
+    const { slots, opened } = runApply()
+    const row = slots.find(slot => slot.name === 'sidebar.right.tab.guide.actions')
+    const face = (row?.options['inject'] as () => { label: string; onSelect: () => void })()
+    expect(face.label).toBe(zh['more.row'])
+    face.onSelect()
+    expect(opened).toEqual(['session-digest'])
   })
 
   it('supplies inject as the business-face factory the renderer calls', () => {
@@ -139,6 +138,7 @@ describe('client apply', () => {
     const locale = { bind: () => (key: string) => key, register: () => { order.push('locale'); return () => {} } }
     const ctx = {
       locale,
+      sidebarRight: { openTab: () => {} },
       sidebarRightTabs: { register: () => { order.push('type'); return () => {} } },
       slots: {
         inject: (_k: string, cb: () => unknown) => { cb(); return () => {} },
